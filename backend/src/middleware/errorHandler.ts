@@ -41,6 +41,13 @@ export function errorHandler(
     statusCode = 400;
     code = 'CONSTRAINT_VIOLATION';
     message = 'La operación viola una restricción de integridad de la base de datos.';
+  } else if (message.startsWith('VALIDATION_ERROR:')) {
+    statusCode = 400;
+    code = 'VALIDATION_ERROR';
+    message = message.replace(/^VALIDATION_ERROR:\s*/, '');
+  } else if (message.includes('NOT_FOUND:')) {
+    statusCode = 404;
+    code = 'NOT_FOUND';
   }
 
   if (statusCode >= 500) {
