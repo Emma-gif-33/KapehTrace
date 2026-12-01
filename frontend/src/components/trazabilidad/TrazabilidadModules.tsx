@@ -555,27 +555,88 @@ export const TrazabilidadView: React.FC<{ lotes: Lote[] }> = ({ lotes }) => {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {grafo.nodes.map((n) => (
-                <div key={n.id} className="bg-[#FAF7F2] border border-[#EAE2D8] rounded-xl p-4">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#C07850]">
-                    {n.label}
-                  </span>
-                  <p className="text-sm font-bold text-[#241710] mt-1">
-                    {String(n.properties.codigo || n.properties.nombre || n.properties.numero_contenedor || `#${n.id}`)}
-                  </p>
-                  <p className="text-[11px] text-[#73655B] mt-1">
-                    {n.properties.region
-                      ? String(n.properties.region)
-                      : n.properties.altitud_msnm
-                        ? `${n.properties.altitud_msnm} msnm`
-                        : n.properties.proceso
-                          ? `Proceso: ${n.properties.proceso}`
-                          : 'Nodo verificado'}
-                  </p>
+            {(() => {
+              const etapasOrden = [
+                { key: 'Productor', title: '1. Productor' },
+                { key: 'Parcela', title: '2. Parcela' },
+                { key: 'LoteCereza', title: '3. Cereza' },
+                { key: 'LotePergamino', title: '4. Pergamino' },
+                { key: 'LoteExportacion', title: '5. Exportación' },
+                { key: 'Contenedor', title: '6. Contenedor' }
+              ];
+              const etapasActivas = etapasOrden
+                .map((etapa) => ({
+                  ...etapa,
+                  nodos: grafo.nodes.filter((n) => n.label === etapa.key)
+                }))
+                .filter((etapa) => etapa.nodos.length > 0);
+
+              return (
+                <div className="flex flex-col lg:flex-row items-stretch gap-2 overflow-x-auto pb-1">
+                  {etapasActivas.map((etapa, idx) => (
+                    <React.Fragment key={etapa.key}>
+                      <div className="flex-1 min-w-[165px] bg-[#FAF7F2] border border-[#EAE2D8] rounded-xl p-3.5 flex flex-col gap-2.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#C07850]">
+                          {etapa.title}
+                        </span>
+                        <div className="space-y-2">
+                          {etapa.nodos.map((n) => {
+                            const edgeMezcla = grafo.edges.find(
+                              (e) => e.from === n.id && e.type === 'MEZCLADO_EN'
+                            );
+                            const aportePct = edgeMezcla?.properties?.proporcion_pct
+                              ? `${Math.round(Number(edgeMezcla.properties.proporcion_pct) * 100)}%`
+                              : null;
+
+                            return (
+                              <div
+                                key={n.id}
+                                className="bg-white border border-[#EAE2D8] rounded-lg p-3"
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <p className="text-xs font-bold text-[#241710] truncate">
+                                    {String(
+                                      n.properties.nombre ||
+                                        n.properties.codigo ||
+                                        n.properties.numero_contenedor ||
+                                        `#${n.id}`
+                                    )}
+                                  </p>
+                                  {aportePct && (
+                                    <span className="text-[10px] font-semibold text-[#C07850] bg-[#FAF7F2] px-1.5 py-0.5 rounded">
+                                      {aportePct}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-[#73655B] mt-1">
+                                  {n.properties.region
+                                    ? String(n.properties.region)
+                                    : n.properties.altitud_msnm
+                                      ? `${n.properties.variedad ? `${n.properties.variedad} · ` : ''}${n.properties.altitud_msnm} msnm`
+                                      : n.properties.proceso
+                                        ? `${n.properties.codigo} · ${n.properties.proceso}`
+                                        : n.properties.puerto_destino
+                                          ? String(n.properties.puerto_destino)
+                                          : n.properties.peso_kg
+                                            ? `${Number(n.properties.peso_kg).toLocaleString()} kg`
+                                            : 'Etapa verificada'}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      {idx < etapasActivas.length - 1 && (
+                        <div className="flex items-center justify-center text-[#C07850] font-bold text-lg px-0.5 py-1 lg:py-0">
+                          <span className="hidden lg:inline">→</span>
+                          <span className="lg:hidden">↓</span>
+                        </div>
+                      )}
+                    </React.Fragment>
+                  ))}
                 </div>
-              ))}
-            </div>
+              );
+            })()}
           </div>
 
           {pasaporte && pasaporte.linaje_custodia.length > 0 && (
